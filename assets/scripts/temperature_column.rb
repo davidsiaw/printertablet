@@ -34,7 +34,16 @@ class TemperatureColumn < Group
     printer.on_change { update }
   end
 
+  # Font sizes its rows use (they're built when data arrives), for
+  # Screen.preload_fonts.
+  def font_sizes
+    [label_size(@main_h, true), value_size(@main_h), label_size(@small_h, false), value_size(@small_h)]
+  end
+
   private
+
+  def label_size(h, main); h * (main ? 25 : 30) / 100; end
+  def value_size(h);       h * 4 / 10;                 end
 
   def update
     temperatures = @printer.temperatures
@@ -87,9 +96,9 @@ class TemperatureColumn < Group
       pad = @main_h / 6
       background = add Rect.new(y: y, w: @w, h: h, color: main ? GREY : DARK)
       background.on_tap { set_target(name) } if main
-      add TextBox.new(y: y, w: @w, h: h * 4 / 10, size: h * (main ? 25 : 30) / 100, text: KlipperNames.label(name),
+      add TextBox.new(y: y, w: @w, h: h * 4 / 10, size: label_size(h, main), text: KlipperNames.label(name),
                       align: :left, padding: pad, text_color: TEXT)
-      @rows[name] = add TextBox.new(y: y + h * 35 / 100, w: @w, h: h * 6 / 10, size: h * 4 / 10,
+      @rows[name] = add TextBox.new(y: y + h * 35 / 100, w: @w, h: h * 6 / 10, size: value_size(h),
                                     align: :right, padding: pad)
       y += h + @gap
     end

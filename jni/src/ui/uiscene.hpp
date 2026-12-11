@@ -13,6 +13,7 @@
 #include "opengl.hpp"
 #include "printlog.hpp"
 #include "composablescene_interface.hpp"
+#include "fontcache.hpp"
 #include "uitree.hpp"
 
 // Draws the UiTree every frame, and turns finger input into touch events for
@@ -27,6 +28,7 @@ public:
 
 private:
     UiTree& tree;
+    FontCache& fonts;
     int width, height;
     TouchHandler onTouch;
 
@@ -42,7 +44,6 @@ private:
         bool used;                // seen this frame; unused ones are freed
     };
     std::map<int, TextTexture> texts;          // by node id
-    std::map<int, TTF_Font*> fonts;            // by point size
 
     // Touch
     bool wasDown;
@@ -74,12 +75,7 @@ private:
 
     TTF_Font* Font(int size)
     {
-        std::map<int, TTF_Font*>::iterator it = fonts.find(size);
-        if (it != fonts.end()) return it->second;
-        TTF_Font* font = TTF_OpenFont("fonts/sazanami-gothic.ttf", size);
-        if (!font) printlog("UiScene: cannot load font: %s\n", TTF_GetError());
-        fonts[size] = font;
-        return font;
+        return fonts.Get(size);
     }
 
     // The texture for a text node, (re)rendered if its text, size or width
@@ -195,8 +191,8 @@ private:
     }
 
 public:
-    UiScene(UiTree& tree, int width, int height, TouchHandler onTouch)
-    : tree(tree), width(width), height(height), onTouch(onTouch), program(0),
+    UiScene(UiTree& tree, FontCache& fonts, int width, int height, TouchHandler onTouch)
+    : tree(tree), fonts(fonts), width(width), height(height), onTouch(onTouch), program(0),
       wasDown(false), lastX(0), lastY(0), captured(0)
     {
     }
@@ -206,10 +202,6 @@ public:
         for (std::map<int, TextTexture>::iterator it = texts.begin(); it != texts.end(); ++it)
         {
             if (it->second.texture) glDeleteTextures(1, &it->second.texture);
-        }
-        for (std::map<int, TTF_Font*>::iterator it = fonts.begin(); it != fonts.end(); ++it)
-        {
-            if (it->second) TTF_CloseFont(it->second);
         }
         if (program) glDeleteProgram(program);
     }

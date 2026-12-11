@@ -10,6 +10,7 @@
  C++ engine (jni/src/)                               SDL 2.0.1, GLES 2, SDL_ttf
    main.cpp: game() builds the scene, run() is the main loop
    ui/       UiTree (the node tree Ruby edits) + UiScene (draws it, routes touch)
+             + FontCache (the font in memory, a TTF_Font per size)
    native/   everything Ruby can call: Native::Log, Script, UI, Worker, Http
    scripting.cpp  one mruby VM (Scripting class)
    http.cpp       blocking HTTP/1.0 client (used by Native::Http)
@@ -76,7 +77,11 @@ Per frame, C++ calls Ruby only if needed:
   into power-of-two textures, cached per node, re-rendered only when text,
   font size or width changes. Text wider than the box (minus padding) is
   rendered at a smaller size so it fits (measured with `TTF_SizeUTF8`); textures of nodes not drawn this frame are freed. Fonts
-  cached per size (`fonts/sazanami-gothic.ttf`). Touch: the node that got the
+  come from `ui/fontcache.*`: `game()` reads `fonts/sazanami-gothic.ttf`
+  into memory once and every size is opened from there (logged); main.rb
+  then calls `Screen.preload_fonts(KeypadModal.font_sizes)`, which opens
+  every TextBox's size, plus `font_sizes` of widgets that build text later
+  (TemperatureColumn, FanList) and the extras. Touch: the node that got the
   touch-down also gets moves and the touch-up.
 - `native/ui.cpp`: `Native::UI.create/destroy/add/remove/show/set_num/
   set_str/contains/screen_width/screen_height/now/wake_at`. Flat ids and

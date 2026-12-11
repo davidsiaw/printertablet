@@ -10,6 +10,8 @@
 //   contains(id, x, y)     screen_width     screen_height
 //   now                    seconds, on the main loop's clock
 //   wake_at(t)             when Ruby next needs Native::UI.frame called (-1: never)
+//   preload_font(size)     open the font at that size now (see ui/fontcache.hpp),
+//                          so the first frame that uses it doesn't have to
 //
 // The other way, C++ calls Native::UI.frame(now) and .touch(id, kind, x, y):
 // those are Ruby, in assets/scripts/lib/ui.rb, as they drive the Ruby classes.
@@ -21,11 +23,13 @@
 #include <SDL.h>
 
 #include "scripting.hpp"
+#include "ui/fontcache.hpp"
 #include "ui/uitree.hpp"
 
 namespace
 {
     UiTree* tree = nullptr;
+    FontCache* fonts = nullptr;
     int screenW = 0, screenH = 0;
 
     UiTree::Node& NodeOrRaise(int id)
@@ -49,6 +53,7 @@ namespace
     void UiShow(int id) { tree->Show(id); }
     bool UiContains(int id, double x, double y) { return tree->Contains(id, x, y); }
     void UiWakeAt(double t) { tree->SetWakeAt(t); }
+    void UiPreloadFont(int size) { if (size > 0) fonts->Preload(size); }
     double UiNow() { return SDL_GetTicks() / 1000.0; }   // the clock C++ passes to Native::UI.frame
     int UiScreenWidth() { return screenW; }
     int UiScreenHeight() { return screenH; }
@@ -90,9 +95,10 @@ namespace
     }
 }
 
-void Native::BindUI(Scripting& scripting, UiTree& t, int screenWidth, int screenHeight)
+void Native::BindUI(Scripting& scripting, UiTree& t, FontCache& f, int screenWidth, int screenHeight)
 {
     tree = &t;
+    fonts = &f;
     screenW = screenWidth;
     screenH = screenHeight;
     std::shared_ptr<mruby::Module> ui = Module(scripting)->create_module("UI");
@@ -106,6 +112,7 @@ void Native::BindUI(Scripting& scripting, UiTree& t, int screenWidth, int screen
     ui->bind_method("set_str", UiSetStr);
     ui->bind_method("wake_at", UiWakeAt);
     ui->bind_method("now", UiNow);
+    ui->bind_method("preload_font", UiPreloadFont);
     ui->bind_method("screen_width", UiScreenWidth);
     ui->bind_method("screen_height", UiScreenHeight);
 }

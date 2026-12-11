@@ -26,7 +26,15 @@ class FanList < Group
     printer.on_change { update }
   end
 
+  # Font size its rows use (they're built when data arrives), for
+  # Screen.preload_fonts.
+  def font_sizes
+    [text_size]
+  end
+
   private
+
+  def text_size; @row_h / 2; end
 
   def update
     fans = @printer.fans
@@ -64,9 +72,9 @@ class FanList < Group
       settable = Printer.settable_fan?(name)
       background = add Rect.new(y: y, w: @w, h: @row_h, color: settable ? GREY : DARK)
       background.on_tap { set_speed(name) } if settable
-      add TextBox.new(y: y, w: @w - speed_w, h: @row_h, size: @row_h / 2, text: KlipperNames.label(name),
+      add TextBox.new(y: y, w: @w - speed_w, h: @row_h, size: text_size, text: KlipperNames.label(name),
                       align: :left, padding: pad, text_color: TEXT)
-      @rows[name] = add TextBox.new(x: @w - speed_w, y: y, w: speed_w, h: @row_h, size: @row_h / 2,
+      @rows[name] = add TextBox.new(x: @w - speed_w, y: y, w: speed_w, h: @row_h, size: text_size,
                                     align: :right, padding: pad)
     end
   end

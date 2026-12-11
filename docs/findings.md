@@ -105,6 +105,17 @@ thread, a script file each, JSON messages).
   `Status worker: poll took` (>0.5 s).
 - Target: API 10 (Android 2.3), `armeabi-v7a`, NDK r9, clang 3.2,
   gnustl. No `__thread` TLS; use `mrb->ud` and the like for per-VM data.
+- **Never let FreeType read a file from the APK.** Assets are compressed
+  and SDL 2.0.1 can't seek in them (`Android_JNI_FileSeek` reads forward
+  to skip, and reopens the asset to go back). FreeType seeks constantly,
+  so opening a font size from the APK took seconds on the tablet (10-34 s
+  first frames, a keypad that took seconds to appear). `FontCache` reads
+  the file into memory once and opens sizes with `SDL_RWFromConstMem`.
+  Same for any future asset that is read with seeks.
+- **Front-load:** open font sizes at startup (`Screen.preload_fonts`); a
+  widget that creates text later says its sizes in `font_sizes`. Sizes
+  picked by shrink-to-fit can't be predicted (the log shows them: cheap
+  from memory).
 - GLES2 samples non-power-of-two textures with default REPEAT as black:
   all textures are padded to power of two.
 - `SDL_GetTicks()` is the main clock (seconds = ticks / 1000.0 in Ruby).
@@ -116,6 +127,14 @@ thread, a script file each, JSON messages).
 - The wake-up touch is swallowed in Java (`dispatchTouchEvent`), so it never
   reaches native code.
 - Old pushed scripts lived at `files/main.rb`; now `files/scripts/...`.
+- **No launcher icon** (seen on the tablet, Android 5.1.1): after the
+  package rename the app was only ever installed with `adb install -r`
+  (`make run-android`) and the launcher never showed it, although the APK
+  declares it (`aapt dump badging`: launchable-activity) and
+  `adb shell monkey -p net.astrobunny.printertablet -c android.intent.category.LAUNCHER 1`
+  launched it. A fresh install fixed it: `adb uninstall` then `adb install`
+  (this also deletes pushed scripts: `make push-script` again). The old
+  `net.astrobunny.aldebaran` package was uninstalled too.
 
 ## Moonraker
 

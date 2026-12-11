@@ -23,7 +23,7 @@ load_script "extrude_panel.rb"
 load_script "printing_modal.rb"
 
 # The printer's Moonraker server.
-PRINTER_HOST = "192.168.4.22"
+PRINTER_HOST = "192.168.4.5"
 PRINTER_PORT = 7125
 
 # Buttons in the column on the right: [label, G-code], top to bottom.
@@ -66,3 +66,9 @@ screen.add ExtrudePanel.new(printer, x: right_x, y: margin + half_h + gap, w: ri
 screen.add PrintingModal.new(printer, height: Screen.height - StatusBar.height)
 
 Screen.show screen
+
+# Open every font size now, so nothing waits for one later (slow on the
+# tablet). Keypads aren't built until they're needed, so they say theirs.
+started = Timer.now
+count = Screen.preload_fonts(KeypadModal.font_sizes)
+puts format("Preloaded %d font sizes in %d ms", count, (Timer.now - started) * 1000)

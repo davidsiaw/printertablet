@@ -217,3 +217,14 @@ this behaviour exactly:
   Resume tap). The printer got exactly PAUSE, PAUSE, RESUME, PAUSE. Not yet
   verified on the tablet.
 
+## Front-loaded fonts (keypad took seconds to appear)
+
+- Cause (from SDL's source): FreeType seeking in the compressed font asset
+  in the APK, which SDL emulates by re-reading. `FontCache` reads the font
+  into memory once at startup; `Screen.preload_fonts` opens every size the
+  screen will use (15) at startup, including the keypad's and the rows
+  built later (`font_sizes`).
+- Verified on the GL harness: no font opened when data arrived or the X
+  keypad opened; the Extruder keypad's shrunk title opened one size (from
+  memory). Not yet verified on the tablet.
+

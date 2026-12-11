@@ -7,6 +7,7 @@
 
 class Scripting;
 class UiTree;
+class FontCache;
 
 // Native: what Ruby can call in C++. One file per Ruby module; each file holds
 // everything for its module (its C++ functions and any Ruby methods on it).
@@ -31,8 +32,9 @@ namespace Native
     // Native::Script: Script.load(name); and load_script(name).
     void BindScript(Scripting& scripting);
 
-    // Native::UI: the screen's node tree, for the classes in lib/ui/.
-    void BindUI(Scripting& scripting, UiTree& tree, int screenWidth, int screenHeight);
+    // Native::UI: the screen's node tree, for the classes in lib/ui/, and the
+    // font cache (preload_font).
+    void BindUI(Scripting& scripting, UiTree& tree, FontCache& fonts, int screenWidth, int screenHeight);
 
     // Native::Worker, main VM side: start/post/stop. Workers get their side on
     // their own thread.

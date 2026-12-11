@@ -22,6 +22,24 @@ class KeypadModal < Group
   MAX_LENGTH = 8
   BACKSPACE = "\u2190"   # ←
 
+  # Its layout, from the screen size (sizes in pixels / points).
+  def self.metrics
+    key = Screen.height / 10     # key height
+    gap = key / 8
+    title_h = key * 6 / 10
+    hint_h = key / 2
+    { key: key, key_w: key * 3 / 2,   # wider than tall, so the hint line fits
+      gap: gap, pad: gap * 2, title_h: title_h, hint_h: hint_h,
+      title_size: title_h * 6 / 10, display_size: key * 55 / 100, hint_size: hint_h * 6 / 10,
+      key_size: key * 4 / 10 }
+  end
+
+  # The font sizes it uses, for Screen.preload_fonts.
+  def self.font_sizes
+    m = metrics
+    [m[:title_size], m[:display_size], m[:hint_size], m[:key_size]]
+  end
+
   # Builds one and puts it on top of the screen.
   def self.open(title:, hint: "", action: "Set", &on_enter)
     modal = new(title: title, hint: hint, action: action, &on_enter)
@@ -40,13 +58,9 @@ class KeypadModal < Group
     backdrop = add Rect.new(w: Screen.width, h: Screen.height, color: BACKDROP, alpha: 0.6)
     backdrop.on_tap { close }
 
-    key = Screen.height / 10     # key height
-    key_w = key * 3 / 2          # wider than tall, so the hint line fits
-    gap = key / 8
-    pad = gap * 2
+    m = KeypadModal.metrics
+    key, key_w, gap, pad, title_h, hint_h = m[:key], m[:key_w], m[:gap], m[:pad], m[:title_h], m[:hint_h]
     width = 3 * key_w + 2 * gap
-    title_h = key * 6 / 10
-    hint_h = key / 2
     keys_h = 4 * key + 3 * gap
     height = pad + title_h + gap + key + gap + hint_h + gap + keys_h + gap + key + pad
 
@@ -55,16 +69,16 @@ class KeypadModal < Group
     frame.on_touch_down { |_, _| }   # taps on the window itself don't cancel
 
     y = pad
-    window.add TextBox.new(x: pad, y: y, w: width, h: title_h, text: title, size: title_h * 6 / 10,
+    window.add TextBox.new(x: pad, y: y, w: width, h: title_h, text: title, size: m[:title_size],
                            align: :left, text_color: TEXT)
     y += title_h + gap
-    @display = window.add TextBox.new(x: pad, y: y, w: width, h: key, color: DISPLAY, size: key * 55 / 100,
+    @display = window.add TextBox.new(x: pad, y: y, w: width, h: key, color: DISPLAY, size: m[:display_size],
                                       align: :right, padding: gap * 2, text_color: 0xffffff)
     y += key + gap
-    @hint = window.add TextBox.new(x: pad, y: y, w: width, h: hint_h, size: hint_h * 6 / 10, align: :left)
+    @hint = window.add TextBox.new(x: pad, y: y, w: width, h: hint_h, size: m[:hint_size], align: :left)
     y += hint_h + gap
 
-    key_size = key * 4 / 10
+    key_size = m[:key_size]
     [%w[7 8 9], %w[4 5 6], %w[1 2 3], [".", "0", BACKSPACE]].each_with_index do |row, r|
       row.each_with_index do |label, c|
         window.add Button.new(x: pad + c * (key_w + gap), y: y + r * (key + gap), w: key_w, h: key, text: label,

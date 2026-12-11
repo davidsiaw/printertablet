@@ -46,6 +46,7 @@
 #include "native/native.hpp"
 #include "ui/uitree.hpp"
 #include "ui/uiscene.hpp"
+#include "ui/fontcache.hpp"
 #include "ripplescene.hpp"
 #include "screensaver.hpp"
 #include "scripting.hpp"
@@ -285,7 +286,11 @@ void game(std::shared_ptr<GameContext> context)
 {
     Scripting scripting;
     UiTree ui;
-    Native::BindUI(scripting, ui, context->GetScreenWidth(), context->GetScreenHeight());
+    // Read the font into memory up front (see ui/fontcache.hpp); main.rb then
+    // preloads every size the screen uses (Screen.preload_fonts).
+    FontCache fonts;
+    fonts.Load("fonts/sazanami-gothic.ttf");
+    Native::BindUI(scripting, ui, fonts, context->GetScreenWidth(), context->GetScreenHeight());
     Native::BindWorkers(scripting);
     scripting.RunFile(Scripting::MainScriptPath());
 
@@ -323,7 +328,7 @@ void game(std::shared_ptr<GameContext> context)
             []() { return true; }), 0, 0);
 
         // Everything Ruby put on the screen.
-        wholeScene->AddScene(std::make_shared<UiScene>(ui, context->GetScreenWidth(), context->GetScreenHeight(), onTouch), 0, 0);
+        wholeScene->AddScene(std::make_shared<UiScene>(ui, fonts, context->GetScreenWidth(), context->GetScreenHeight(), onTouch), 0, 0);
 
         auto ripples = std::make_shared<RippleScene>(context->GetScreenWidth(), context->GetScreenHeight());
         return std::make_shared<ScreensaverSwitch>(wholeScene, ripples);
